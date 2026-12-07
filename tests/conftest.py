@@ -21,3 +21,16 @@ def create_pdf(page_texts: list[str]) -> bytes:
 def make_pdf():
     """Give tests access to `create_pdf`."""
     return create_pdf
+
+
+@pytest.fixture
+def temp_chroma(tmp_path, monkeypatch):
+    """Point the vector store at an empty temporary folder for one test.
+
+    `monkeypatch` changes the setting only for the duration of the test, so
+    tests never touch the real database in data/chroma.
+    """
+    from app import vector_store
+
+    monkeypatch.setattr(vector_store, "CHROMA_DIR", str(tmp_path / "chroma"))
+    return vector_store

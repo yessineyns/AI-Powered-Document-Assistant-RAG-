@@ -170,3 +170,49 @@ sentence scores higher than an unrelated one. If the model cannot be loaded
 pytest tests/test_embeddings.py -v       # first run downloads the model
 pytest -m "not model"                    # everything except the model tests
 ```
+
+---
+
+## Milestone 5: Vector store
+
+**What:** `app/vector_store.py` with `get_collection()`, `add_chunks()`,
+`search()`, `list_documents()` and `delete_document()`, a `temp_chroma` test
+fixture, and 9 tests.
+
+**Why:** steps 4 and 6 of the pipeline. Vectors are useless unless we can store
+them and quickly find the ones closest to a question.
+
+**Important parts**
+
+- `chromadb.PersistentClient(path=...)` runs ChromaDB inside our Python process
+  and saves to `data/chroma`. No database server is needed, and data survives
+  restarts.
+- A **collection** is like a table. Ours is created with
+  `{"hnsw": {"space": "cosine"}}` so ChromaDB ranks results by cosine distance.
+  HNSW is the index ChromaDB uses to find nearest neighbours quickly without
+  comparing the question to every single chunk.
+- `embedding_function=None` because we compute embeddings ourselves (milestone
+  4). This keeps one clear place where text becomes vectors.
+- `add_chunks()` stores four parallel lists: ids, vectors, texts and metadata.
+- `search()` asks for the `top_k` nearest chunks. ChromaDB returns a
+  **distance** (0 = identical); we convert it to a **score** with
+  `1 - distance` so higher means more similar. Results are lists of lists
+  because Chroma can run many queries at once; we sent one, so we read `[0]`.
+- `list_documents()` builds the document list from chunk metadata, grouping by
+  `document_id`. There is no second list of files that could get out of sync.
+- `delete_document()` finds all chunk ids with
+  `where={"document_id": ...}` and deletes them, which is how "delete a
+  document and its vectors" works.
+- `get_client()` is cached per folder path. That is what lets the tests point
+  the store at a temporary folder (`temp_chroma` fixture uses `monkeypatch`)
+  without ever touching your real data.
+
+**About the tests:** they use hand-made 3-number vectors, one per direction
+(x, y, z). A query of `[0.9, 0.1, 0]` points almost along x, so the x chunk
+must come first. This tests retrieval logic without needing the model.
+
+**Run and test**
+
+```powershell
+pytest tests/test_vector_store.py -v
+```
