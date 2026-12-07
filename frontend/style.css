@@ -1,0 +1,241 @@
+/* ------------------------------------------------------------------
+   Document Assistant styles
+   Idea: a study desk. Calm blue-grey paper, dark ink, and a yellow
+   highlighter used for one thing only: citations and source passages.
+   ------------------------------------------------------------------ */
+
+:root {
+  --paper: #eef1f5;       /* page background */
+  --sheet: #ffffff;       /* panels and message bubbles */
+  --ink: #1f2a37;         /* main text */
+  --ink-soft: #5b6878;    /* secondary text */
+  --line: #d5dbe3;        /* borders */
+  --blue: #2b4c7e;        /* buttons, user messages */
+  --blue-dark: #1e3a63;
+  --highlight: #ffe45c;   /* highlighter: citations and sources */
+  --error: #b42318;
+
+  --font-ui: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-reading: "Source Serif 4", Georgia, serif;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2 { margin: 0; line-height: 1.25; }
+
+/* ---------- Layout: sidebar + chat side by side ---------- */
+.layout {
+  display: flex;
+  gap: 24px;
+  max-width: 1200px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.sidebar {
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* lets long words wrap instead of widening the column */
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  max-height: calc(100vh - 48px);
+  position: sticky;
+  top: 24px;
+}
+
+/* ---------- Sidebar ---------- */
+.app-name { font-size: 1.6rem; }
+.app-tagline { margin: 4px 0 8px; color: var(--ink-soft); }
+
+.panel {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.panel h2 { font-size: 1rem; margin-bottom: 12px; }
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.dropzone:hover { border-color: var(--blue); }
+#file-input:focus-visible + .button,
+.dropzone:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+#file-label { font-weight: 700; overflow-wrap: anywhere; }
+.hint { font-size: 0.875rem; color: var(--ink-soft); }
+
+.document-list { list-style: none; margin: 0; padding: 0; }
+.document-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.document-list li:first-child { border-top: none; padding-top: 0; }
+.document-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.document-meta { display: block; font-size: 0.8125rem; color: var(--ink-soft); }
+
+.status { margin: 8px 0 0; font-size: 0.875rem; min-height: 1.3em; }
+.status.error { color: var(--error); }
+.empty { margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+
+/* ---------- Buttons ---------- */
+.button {
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  background: var(--blue);
+  color: #fff;
+  cursor: pointer;
+}
+.button:hover:not(:disabled) { background: var(--blue-dark); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button:focus-visible,
+.delete-button:focus-visible,
+textarea:focus-visible,
+summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.button-quiet { background: transparent; color: var(--blue); padding: 6px 10px; }
+.button-quiet:hover:not(:disabled) { background: var(--paper); }
+
+.delete-button {
+  font: inherit;
+  font-size: 0.875rem;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: var(--error);
+  cursor: pointer;
+}
+.delete-button:hover { border-color: var(--error); }
+
+/* ---------- Chat ---------- */
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-header h2 { font-size: 1.15rem; }
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-empty { margin: auto; text-align: center; color: var(--ink-soft); max-width: 40ch; }
+.chat-empty .example { font-family: var(--font-reading); color: var(--ink); font-size: 1.1rem; }
+
+.message { max-width: 75ch; }
+.message-user {
+  align-self: flex-end;
+  background: var(--blue);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+}
+.message-assistant {
+  align-self: flex-start;
+  font-family: var(--font-reading);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.message-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.message-error .message-text { color: var(--error); font-family: var(--font-ui); }
+.message-pending .message-text { color: var(--ink-soft); font-style: italic; }
+
+/* The memorable element: citations look like highlighter marks. */
+.citation {
+  background: linear-gradient(transparent 15%, var(--highlight) 15%, var(--highlight) 85%, transparent 85%);
+  padding: 0 3px;
+  font-family: var(--font-ui);
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+
+/* Sources under an answer */
+.sources { margin-top: 10px; font-family: var(--font-ui); font-size: 0.9375rem; }
+.sources summary { cursor: pointer; color: var(--blue); font-weight: 700; }
+.source {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--highlight);
+  background: #fffbe0;
+  border-radius: 0 6px 6px 0;
+}
+.source-title { font-weight: 700; }
+.source-score { color: var(--ink-soft); font-weight: 400; }
+.source-text { margin: 4px 0 0; font-family: var(--font-reading); color: var(--ink); overflow-wrap: anywhere; }
+
+/* Question box */
+.question-form {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.question-form textarea {
+  flex: 1;
+  font: inherit;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 48px;
+}
+.footnote { margin: 8px 0 0; font-size: 0.8125rem; color: var(--ink-soft); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Small screens: stack the columns ---------- */
+@media (max-width: 800px) {
+  .layout { flex-direction: column; padding: 12px; gap: 12px; }
+  .sidebar { flex-basis: auto; }
+  .chat { position: static; max-height: none; min-height: 70vh; padding: 16px; }
+  .message { max-width: 100%; }
+}

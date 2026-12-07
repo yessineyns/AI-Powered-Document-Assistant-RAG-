@@ -1,0 +1,25 @@
+# Secrets
+.env
+
+# Local data: vector database and any uploaded/private documents
+data/
+uploads/
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
