@@ -216,3 +216,56 @@ must come first. This tests retrieval logic without needing the model.
 ```powershell
 pytest tests/test_vector_store.py -v
 ```
+
+---
+
+## Milestone 6: LLM service layer
+
+**What:** `app/llm_service.py` with `generate(messages)`, the `LLMError`
+exception and a private `_generate_with_groq()`, and 12 tests with a mocked
+Groq client.
+
+**Why:** step 8 (generation) depends on an external, paid, rate-limited service
+that can fail in many ways. Isolating it in one file means the provider can be
+swapped (Gemini, OpenRouter) without touching retrieval or document
+processing, and every failure is turned into a clear message.
+
+**Important parts**
+
+- **One public function.** `rag.py` will only ever call
+  `llm_service.generate(messages)`. It never imports `groq`. This is the
+  "service layer": a small boundary between our code and an outside service.
+- **Standard message format.** `[{"role": "system", ...}, {"role": "user", ...}]`
+  is accepted by Groq, OpenRouter and Gemini's OpenAI-compatible endpoint, so a
+  future provider receives exactly the same input.
+- **Switching providers** is a plain `if` on `LLM_PROVIDER`. Only `groq` is
+  implemented; any other value gives a clear "not supported yet" error. No
+  class hierarchy is needed for this.
+- **`LLMError`** carries a user-safe message and the HTTP status the API
+  should return. Technical details go to the server log with `logger`, never
+  to the browser.
+- **Error translation:** each Groq exception maps to a status:
+  timeout 504, connection problem 502, rate limit 429, bad key 502, unknown or
+  retired model 502, other API errors 502, missing key 503. `APITimeoutError`
+  must be caught before `APIConnectionError` because it is a subclass of it
+  (Python uses the first matching `except`).
+- **Retries and timeout:** the Groq client is created with
+  `max_retries=2` (it automatically retries rate limits and temporary server
+  errors with a short wait) and `timeout=LLM_TIMEOUT_SECONDS` from `.env`.
+- `temperature=0.2` makes answers more factual and less creative, which suits
+  answering from documents.
+- `@lru_cache` creates the client once instead of on every question.
+
+**About the tests:** `monkeypatch` replaces `_get_groq_client` with a
+`MagicMock`, so no network request is ever made. Real Groq exception objects
+are built and raised by the mock to check each error path. One parametrized
+test covers all eight error cases.
+
+**Run and test**
+
+```powershell
+pytest tests/test_llm_service.py -v
+```
+
+Before milestone 7 can be tried for real, create a free key at
+https://console.groq.com/keys and set `LLM_API_KEY` in `.env`.
