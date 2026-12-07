@@ -126,3 +126,47 @@ context; too large and search becomes vague and prompts grow.
 ```powershell
 pytest tests/test_chunking.py -v
 ```
+
+---
+
+## Milestone 4: Embeddings
+
+**What:** `app/embeddings.py` with `get_model()`, `embed_texts()`,
+`embed_query()` and a plain-Python `cosine_similarity()`, and 9 tests.
+
+**Why:** steps 3 and 5 of the pipeline. Search by meaning needs every chunk and
+every question turned into a vector by the same model.
+
+**Important parts**
+
+- An **embedding** is a list of numbers that represents the meaning of a text.
+  `all-MiniLM-L6-v2` produces 384 numbers per text and runs on a normal CPU.
+  It was trained so that texts with similar meaning point in similar
+  directions: "How do normal forms reduce redundancy?" lands close to
+  "Normalization avoids duplicated data" even though they share few words.
+- **Cosine similarity** measures the angle between two vectors:
+  `dot(a, b) / (|a| * |b|)`. 1 means the same direction, 0 means unrelated,
+  -1 means opposite. It ignores length, only direction matters.
+  `cosine_similarity()` implements that formula in four lines so you can
+  explain it; ChromaDB does the same computation internally during search.
+- `normalize_embeddings=True` scales every vector to length 1. For such
+  vectors, cosine similarity equals the plain dot product.
+- `@lru_cache(maxsize=1)` on `get_model()` means the model (a few seconds to
+  load, ~90 MB download on first use) is loaded once and then reused.
+- `.tolist()` converts the numpy array returned by the model into plain Python
+  lists, which is what ChromaDB and JSON expect.
+- Chunks and questions must use the **same model**. Vectors from two different
+  models are in different "spaces" and comparing them is meaningless.
+
+**About the tests:** the cosine tests use tiny vectors you can check by hand
+(`[1, 0]` vs `[0, 1]` gives 0). The three tests marked `model` load the real
+model: they check the 384 dimensions, the normalization, and that a related
+sentence scores higher than an unrelated one. If the model cannot be loaded
+(no internet), they are skipped rather than failing.
+
+**Run and test**
+
+```powershell
+pytest tests/test_embeddings.py -v       # first run downloads the model
+pytest -m "not model"                    # everything except the model tests
+```
