@@ -134,3 +134,12 @@ def test_llm_errors_keep_their_status(make_pdf, monkeypatch):
     response = client.post("/ask", json={"question": "What is normalization?"})
     assert response.status_code == 429
     assert response.json()["detail"] == "Too many requests right now."
+
+
+def test_frontend_is_served_at_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Document Assistant" in response.text
+
+    assert client.get("/app.js").status_code == 200
+    assert client.get("/style.css").status_code == 200

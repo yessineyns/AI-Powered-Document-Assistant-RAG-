@@ -379,3 +379,53 @@ uvicorn app.main:app --reload
 Then open http://localhost:8000/docs, use **POST /documents** → "Try it out" to
 upload a PDF, and **POST /ask** to ask a question. The first upload is slower
 because the embedding model loads.
+
+---
+
+## Milestone 9: Frontend
+
+**What:** `frontend/index.html`, `frontend/style.css` and `frontend/app.js`,
+plus a test that FastAPI serves them at `/`.
+
+**Why:** the user needs a simple page to upload documents and chat. It uses
+only HTML5, CSS3 and plain JavaScript with the Fetch API: no framework and no
+build step, so every line can be read and explained.
+
+**Important parts**
+
+- **`index.html`** has two columns: a sidebar (upload form, document list) and
+  the chat (messages, question box, clear button). Labels and `role="status"`
+  / `aria-live` make it usable with a screen reader.
+- **`style.css`** uses CSS variables for the palette, flexbox for the layout,
+  and one media query that stacks the columns on screens under 800 px. The one
+  visual idea is a yellow "highlighter" used only for citations and source
+  passages, so the evidence behind an answer stands out.
+- **`apiRequest(path, options)`** wraps `fetch`. It parses the JSON and, when
+  the response is an error, throws an `Error` with FastAPI's `detail` message,
+  so every failure (rate limit, bad file, server down) appears as readable
+  text in the page.
+- **`uploadDocument()`** sends the file with `FormData`, the browser's way of
+  building a `multipart/form-data` body for file uploads.
+- **`askQuestion()`** shows the question, a "Searching your documents…"
+  placeholder, then replaces it with the answer or the error message.
+- **`renderMessage()` and `renderSources()`** build elements with
+  `createElement` and `textContent`, never `innerHTML`. Document text and AI
+  output are untrusted: `textContent` guarantees they are shown as text and
+  can never run as HTML or JavaScript (this prevents XSS).
+- **Citations** like `[notes.pdf, p. 4]` are found with a regular expression
+  and wrapped in a highlighted `<span>`, still using `textContent`.
+- Chat history lives only in the page. **Clear conversation** removes the
+  messages; reloading the page also starts fresh. Documents stay stored until
+  deleted.
+- `async`/`await` makes the asynchronous `fetch` calls read top to bottom;
+  `event.preventDefault()` stops forms from reloading the page.
+
+**Run and test**
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000, upload a PDF, ask a question, open "Sources",
+delete a document, clear the conversation. Resize the window to check the
+mobile layout.
