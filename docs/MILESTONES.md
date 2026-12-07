@@ -45,3 +45,41 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000/health (should show `{"status": "ok"}`) and
 http://localhost:8000/docs for the interactive API page.
+
+---
+
+## Milestone 2: PDF processing
+
+**What:** `app/pdf_processing.py` with `validate_pdf()` and `extract_pages()`,
+a shared test helper that builds PDFs in memory (`tests/conftest.py`), and 10
+tests.
+
+**Why:** this is step 1 of the RAG pipeline (ingestion). Bad input must be
+stopped here, before it reaches the embedding model or the database, and the
+text must be split by page so that answers can cite page numbers.
+
+**Important parts**
+
+- `validate_pdf()` checks four things: the `.pdf` extension, that the file is
+  not empty, the size limit from `MAX_UPLOAD_MB`, and the first bytes of the
+  file. Every real PDF starts with `%PDF-` (its "magic number"), so a text file
+  renamed to `.pdf` is rejected even though its name looks right.
+- Errors are raised as `ValueError` with a message written for the user. The API
+  (milestone 8) turns any `ValueError` into an HTTP 400 response with that
+  message, so validation logic does not need to know about HTTP.
+- `extract_pages()` opens the PDF from memory with `pymupdf.open(stream=...)`,
+  so the uploaded file is never written to disk. It returns
+  `[{"page": 1, "text": "..."}]` with page numbers starting at 1.
+- Blank pages are skipped, but the numbering stays true to the real document
+  (pages 1 and 3 stay 1 and 3).
+- A PDF with no text at all is usually a scanned image. We raise a clear error
+  instead of silently storing nothing; OCR is out of scope.
+- `with document:` closes the PDF even if an error happens inside the block.
+- The tests generate their own PDFs with PyMuPDF, so no sample documents are
+  stored in the repository.
+
+**Run and test**
+
+```powershell
+pytest tests/test_pdf_processing.py -v
+```
