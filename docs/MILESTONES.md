@@ -429,3 +429,30 @@ uvicorn app.main:app --reload
 Open http://localhost:8000, upload a PDF, ask a question, open "Sources",
 delete a document, clear the conversation. Resize the window to check the
 mobile layout.
+
+---
+
+## Milestone 10: Documentation
+
+**What:** a complete `README.md` (overview, features, technologies, RAG
+workflow, Mermaid architecture diagram, installation, configuration, running,
+API, tests, example questions, limitations) and a screenshots folder with
+instructions.
+
+**Why:** a reviewer or interviewer reads the README first. It has to explain
+what the project does, how RAG works in it, and how to run it in a few minutes.
+
+**Important parts**
+
+- The architecture diagram is written in **Mermaid** inside the README. GitHub
+  renders it as a picture, and because it is text it stays easy to update.
+  A plain-text module map sits under it.
+- The example questions table shows the three behaviours worth demonstrating:
+  a cited answer, a "not found" answer for an off-topic question, and the
+  "no documents" message that skips the LLM.
+- The limitations section is honest about what is out of scope. It is also a
+  ready answer to "what would you improve?".
+
+**Your step:** take the two screenshots described in
+`docs/screenshots/README.md` with a real Groq key, so the README shows a real
+answer.
