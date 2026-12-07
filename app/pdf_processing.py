@@ -12,13 +12,16 @@ from app.config import MAX_UPLOAD_BYTES
 PDF_SIGNATURE = b"%PDF-"
 
 
-def validate_pdf(filename: str, content: bytes, max_bytes: int = MAX_UPLOAD_BYTES) -> None:
+def validate_pdf(filename: str, content: bytes, max_bytes: int | None = None) -> None:
     """Check that an upload looks like a usable PDF.
 
     Raises ValueError with a message that can be shown to the user.
     Checking the content (not only the extension) stops someone from
     uploading any file renamed to `.pdf`.
+    `max_bytes` defaults to the MAX_UPLOAD_MB setting.
     """
+    if max_bytes is None:
+        max_bytes = MAX_UPLOAD_BYTES
     if not filename or not filename.lower().endswith(".pdf"):
         raise ValueError("Only PDF files are supported.")
     if len(content) == 0:

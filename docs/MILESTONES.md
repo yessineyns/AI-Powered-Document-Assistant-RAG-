@@ -322,3 +322,60 @@ that the LLM is never called when there are no documents.
 ```powershell
 pytest tests/test_rag.py -v
 ```
+
+---
+
+## Milestone 8: API endpoints
+
+**What:** the full `app/main.py` with Pydantic request/response models, six
+REST endpoints, error handling, static file serving for the frontend, and 12
+API tests.
+
+**Why:** the frontend (milestone 9) can only reach the pipeline over HTTP.
+The API is also the cleanest thing to demo: open `/docs` and try every
+endpoint from the browser.
+
+**Endpoints**
+
+| Method | Path | Does | Success |
+| --- | --- | --- | --- |
+| GET | `/health` | Backend is up | 200 |
+| POST | `/documents` | Upload one PDF (multipart form, field `file`) | 201 |
+| GET | `/documents` | List documents | 200 |
+| DELETE | `/documents/{id}` | Delete a document and its vectors | 200 / 404 |
+| POST | `/search` | Top passages for `{"question": ...}`, no LLM | 200 |
+| POST | `/ask` | Answer + sources for `{"question": ...}` | 200 |
+
+**Important parts**
+
+- **Pydantic models** (`QuestionRequest`, `AskResponse`, ...) describe the JSON
+  shapes. FastAPI validates input automatically (a missing `question` gives
+  422) and shows the shapes on `/docs`. `Field(min_length=1, max_length=2000)`
+  and `ge=1, le=20` on `top_k` are input validation for free.
+- **Errors**: `ValueError` from the pipeline becomes **400** with its message;
+  `LLMError` keeps its own status (**429** rate limit, **502** service error,
+  **503** not configured, **504** timeout); unknown document is **404**. Every
+  error body is `{"detail": "readable message"}`, which the frontend displays.
+- **Upload size**: `file.file.read(MAX_UPLOAD_BYTES + 1)` reads at most one
+  byte over the limit, enough to detect a too-large file without loading a huge
+  one into memory.
+- **`def` instead of `async def`**: embedding is CPU-heavy. FastAPI runs plain
+  `def` endpoints in a thread pool, so one slow upload does not freeze other
+  requests.
+- **Frontend serving**: `app.mount("/", StaticFiles(..., html=True))` serves
+  `frontend/index.html` at `/`. It is mounted last so API routes win. Page and
+  API share one address, so no CORS configuration is needed and the API key
+  never has to exist in the browser.
+- `validate_pdf` now reads the size limit when it is called (not when Python
+  loads the file), which lets tests lower the limit with `monkeypatch`.
+
+**Run and test**
+
+```powershell
+pytest tests/test_api.py -v
+uvicorn app.main:app --reload
+```
+
+Then open http://localhost:8000/docs, use **POST /documents** → "Try it out" to
+upload a PDF, and **POST /ask** to ask a question. The first upload is slower
+because the embedding model loads.
