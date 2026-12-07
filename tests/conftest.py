@@ -34,3 +34,29 @@ def temp_chroma(tmp_path, monkeypatch):
 
     monkeypatch.setattr(vector_store, "CHROMA_DIR", str(tmp_path / "chroma"))
     return vector_store
+
+
+def fake_vector(text: str, size: int = 64) -> list[float]:
+    """A tiny stand-in for the real embedding model.
+
+    Each word adds 1 to one position of the vector (chosen by a hash of the
+    word). Texts sharing words therefore get similar vectors, which is enough
+    to test the pipeline quickly and without downloading the model.
+    """
+    import zlib
+
+    vector = [0.0] * size
+    for word in text.lower().split():
+        word = word.strip(".,:;!?()\"'")
+        if word:
+            vector[zlib.crc32(word.encode()) % size] += 1.0
+    return vector
+
+
+@pytest.fixture
+def fake_embeddings(monkeypatch):
+    """Replace the real embedding functions with `fake_vector`."""
+    from app import embeddings
+
+    monkeypatch.setattr(embeddings, "embed_texts", lambda texts: [fake_vector(t) for t in texts])
+    monkeypatch.setattr(embeddings, "embed_query", lambda question: fake_vector(question))

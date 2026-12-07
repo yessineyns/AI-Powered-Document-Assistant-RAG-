@@ -269,3 +269,56 @@ pytest tests/test_llm_service.py -v
 
 Before milestone 7 can be tried for real, create a free key at
 https://console.groq.com/keys and set `LLM_API_KEY` in `.env`.
+
+---
+
+## Milestone 7: RAG pipeline
+
+**What:** `app/rag.py` with `ingest_document()`, `retrieve()`,
+`build_prompt()` and `answer_question()`, a fake embedding helper for tests,
+and 11 tests.
+
+**Why:** this is where the separate pieces become RAG. It connects all nine
+steps in two short functions that read like the diagram.
+
+**Important parts**
+
+- `ingest_document()` is steps 1 to 4 in order: validate, extract pages, chunk,
+  embed, store. Each document gets a random `uuid4` id, so two files with the
+  same name never overwrite each other. `os.path.basename` keeps only the file
+  name if a browser sends a full path.
+- `retrieve()` is steps 5 and 6: embed the question with the same model, then
+  ask ChromaDB for the `TOP_K` closest chunks. It is separate so the
+  `/search` endpoint can show retrieval on its own.
+- `build_prompt()` is step 7. It returns two messages:
+  - **system**: the rules. Answer only from the context, no outside
+    knowledge, reply with an exact "not found" sentence when the answer is
+    missing, and cite every fact as `[filename, p. N]`.
+  - **user**: numbered passages, each labelled `[filename, p. N]`, then the
+    question last. The labels are what make page citations possible.
+- `answer_question()` is steps 5 to 9. If nothing is stored, it answers
+  directly and **skips the LLM**, saving a request. Otherwise it calls
+  `llm_service.generate()` and returns the answer **plus the retrieved
+  passages** as sources, so the user can check the answer against the text.
+- Errors are not swallowed: `ValueError` (bad input) and `LLMError` (AI
+  service problem) travel up to the API, which picks the HTTP status.
+- `rag.py` imports modules (`from app import embeddings`) and calls
+  `embeddings.embed_query(...)`. That small choice lets tests replace a
+  function on the module with `monkeypatch`.
+
+**Interview tip: does the prompt prevent hallucinations?** It reduces them but
+cannot guarantee anything; an LLM can still misread a passage. That is why the
+answer is shown next to the exact passages and page numbers it was based on.
+
+**About the tests:** `fake_embeddings` replaces the model with `fake_vector()`,
+which hashes each word into one of 64 positions. Texts sharing words get
+similar vectors, enough to check that a database question retrieves the
+database PDF. `llm_service.generate` is replaced by a fake that records what it
+receives, so we can assert the retrieved passage really reached the prompt and
+that the LLM is never called when there are no documents.
+
+**Run and test**
+
+```powershell
+pytest tests/test_rag.py -v
+```
