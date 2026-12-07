@@ -147,7 +147,7 @@ Edit `.env` and set at least `LLM_API_KEY`:
 | --- | --- | --- |
 | `LLM_PROVIDER` | `groq` | LLM provider used by `llm_service.py` |
 | `LLM_API_KEY` | (required) | Your API key. Only the backend reads it |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` | Model name ([available Groq models](https://console.groq.com/docs/models)) |
+| `LLM_MODEL` | `openai/gpt-oss-120b` | Model name ([available Groq models](https://console.groq.com/docs/models)) |
 | `LLM_TIMEOUT_SECONDS` | `30` | Give up on the LLM after this long |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers model |
 | `CHROMA_DIR` | `data/chroma` | Where the vector database is saved |
@@ -156,6 +156,8 @@ Edit `.env` and set at least `LLM_API_KEY`:
 | `MAX_UPLOAD_MB` | `20` | Maximum PDF size |
 
 Never commit `.env`; it is listed in `.gitignore`.
+
+Groq retires models from time to time ([deprecations](https://console.groq.com/docs/deprecations)). If the app says the model is not available, pick a current one from the [models page](https://console.groq.com/docs/models) and update `LLM_MODEL` in `.env`; no code changes are needed.
 
 ## Running the application
 
