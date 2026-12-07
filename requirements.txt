@@ -1,0 +1,19 @@
+# Backend
+fastapi==0.165.2
+uvicorn==0.56.0
+python-multipart==0.0.34
+
+# Document processing and RAG
+pymupdf==2.2
+sentence-transformers==6.3.0
+chromadb==1.5.9
+
+# LLM provider client (used only in app/llm_service.py)
+groq==1.7.0
+
+# Configuration
+python-dotenv==1.2.4
+
+# Testing
+pytest==9.2.0
+httpx==0.29.0
