@@ -83,3 +83,46 @@ text must be split by page so that answers can cite page numbers.
 ```powershell
 pytest tests/test_pdf_processing.py -v
 ```
+
+---
+
+## Milestone 3: Text chunking
+
+**What:** `app/chunking.py` with `split_text()` and `chunk_pages()`, and 12
+tests.
+
+**Why:** this is step 2 of the pipeline. A whole page mixes several topics, so
+its embedding is a blurry average and search becomes imprecise. Small chunks
+(about one idea each) give sharp embeddings, and only the few best chunks go
+to the LLM, which keeps prompts short and cheap.
+
+**Important parts**
+
+- `split_text()` uses a sliding window. It takes `chunk_size` characters, then
+  steps forward by `chunk_size - overlap`, so the end of one chunk is repeated
+  at the start of the next. A sentence that would be cut at a boundary still
+  appears whole in at least one chunk.
+- Cuts are moved back to the last space, so words are never cut in half. A
+  space is only accepted in the second half of the window, otherwise one long
+  "word" (like a URL) could produce tiny chunks.
+- If the overlap starts in the middle of a word, the next chunk starts at the
+  following word instead.
+- A safety rule (`start` must always grow) guarantees the loop ends, whatever
+  the settings.
+- All whitespace is collapsed to single spaces first, because PDF text has line
+  breaks in the middle of sentences.
+- `chunk_pages()` chunks page by page, so every chunk belongs to exactly one
+  page. Each chunk gets an id (`<document_id>-<index>`) and metadata:
+  `document_id`, `filename`, `page`, `chunk_index`. This metadata is what makes
+  source references and per-document deletion possible later.
+- The defaults (800 characters, 150 overlap) are a common starting point. They
+  can be changed in `.env` without touching code.
+
+**Interview tip:** chunk size is a trade-off. Too small and a chunk loses its
+context; too large and search becomes vague and prompts grow.
+
+**Run and test**
+
+```powershell
+pytest tests/test_chunking.py -v
+```
